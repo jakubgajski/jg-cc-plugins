@@ -1,0 +1,40 @@
+{
+  "name": "agent-clock",
+  "version": "0.1.0",
+  "description": "Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs and tells it to stop",
+  "author": { "name": "jakubgajski" },
+  "license": "MIT",
+  "userConfig": {
+    "limit_minutes": {
+      "type": "number",
+      "title": "Time limit (minutes)",
+      "description": "Minutes per round before a subagent is told to hand back and its test and build runs are refused. 0 turns it off.",
+      "default": 50
+    },
+    "token_limit": {
+      "type": "number",
+      "title": "Context limit (tokens)",
+      "description": "Context size at which a subagent is nudged to wrap up. Refuses nothing. 0 turns it off.",
+      "default": 0
+    },
+    "heavy_commands": {
+      "type": "string",
+      "multiple": true,
+      "title": "Heavy commands",
+      "description": "Commands refused past the time limit: a tool, then words its command line must hold (`pnpm test` also matches `pnpm test:e2e`).",
+      "default": ["pytest", "vitest", "jest", "playwright test", "npm test", "npm build", "pnpm test", "pnpm build", "yarn test", "yarn build", "bun test", "make test", "make build", "cargo test", "cargo build", "go test", "go build", "mvn", "gradle", "./gradlew", "tox", "nox"]
+    },
+    "handoff": {
+      "type": "string",
+      "title": "Time-limit message",
+      "description": "What a subagent reads past the time limit; {mins} becomes the minutes elapsed.",
+      "default": "Time limit reached ({mins} min). Stop now: start no further test or build run. Reply with your final message: what is done, what is left, where you got stuck, and which files are half-finished."
+    },
+    "token_handoff": {
+      "type": "string",
+      "title": "Context-limit message",
+      "description": "What a subagent reads past the context limit; {tokens} becomes its context size.",
+      "default": "Your context is at {tokens} tokens. Wrap up: finish the step you are on, start no new work, then reply with your final message: what is done, what is left, and which files are half-finished."
+    }
+  }
+}

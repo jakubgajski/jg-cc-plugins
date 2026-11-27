@@ -6,6 +6,7 @@ Claude Code plugins (mods).
 |---|---|
 | [compaiku](plugins/compaiku) | `/compaiku [instructions]`: compact the conversation with Haiku, keeping your model and effort |
 | [shellwatch](plugins/shellwatch) | Every 5 minutes, asks Haiku whether this session's long-running shells are stuck and hands the stuck ones to Claude |
+| [agent-clock](plugins/agent-clock) | Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs and tells it to stop |
 
 ## Install
 
