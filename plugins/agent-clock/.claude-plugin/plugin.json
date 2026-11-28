@@ -1,7 +1,7 @@
 {
   "name": "agent-clock",
-  "version": "0.1.0",
-  "description": "Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs and tells it to stop",
+  "version": "0.2.0",
+  "description": "Makes a subagent hand back once it passes a time or context-size limit, and tells the parent to continue in a fresh agent",
   "author": { "name": "jakubgajski" },
   "license": "MIT",
   "userConfig": {
@@ -35,6 +35,18 @@
       "title": "Context-limit message",
       "description": "What a subagent reads past the context limit; {tokens} becomes its context size.",
       "default": "Your context is at {tokens} tokens. Wrap up: finish the step you are on, start no new work, then reply with your final message: what is done, what is left, and which files are half-finished."
+    },
+    "time_report_note": {
+      "type": "string",
+      "title": "Time-limit note to the parent",
+      "description": "Appended to the report of an agent stopped by the time limit; {mins} becomes the minutes elapsed.",
+      "default": "[agent-clock] This agent was stopped by its time limit ({mins} min). For the remaining work, prefer a new Agent briefed from this report over resuming this one; if the report shows it was struggling rather than waiting on slow runs, give the new one a stronger model."
+    },
+    "token_report_note": {
+      "type": "string",
+      "title": "Context-limit note to the parent",
+      "description": "Appended to the report of an agent stopped by the context limit, and the refusal of a message to it; {tokens} becomes its context size.",
+      "default": "[agent-clock] This agent handed back at its context limit ({tokens} tokens) and cannot be resumed. Dispatch the remaining work to a new Agent, briefed from this report."
     }
   }
 }

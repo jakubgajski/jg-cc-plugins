@@ -16,7 +16,7 @@
     {
       "name": "agent-clock",
       "source": "./plugins/agent-clock",
-      "description": "Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs and tells it to stop"
+      "description": "Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs, tells it to stop, and tells the parent to continue in a fresh agent"
     }
   ]
 }

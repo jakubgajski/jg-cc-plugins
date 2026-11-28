@@ -51,6 +51,14 @@ export const fill = (template: string, vars: Record<string, number>): string =>
 export const register: Register = (on, options) => {
   // ponytail: held in memory, so a reload (a setting changed, the mod edited) restarts every clock; move to $.state if that bites.
   const roundStart = new Map<string, number>()
+  // Agents told to hand back, and why: a note for the parent on their report.
+  // A context hand-off is sticky (a new round does not shrink the context);
+  // a time one ends with its round.
+  const handedOff = new Map<string, { kind: 'time' | 'tokens'; vars: Record<string, number> }>()
+  const tokenNote = (id: string) => {
+    const h = handedOff.get(id)
+    return h?.kind === 'tokens' ? fill(String(options.token_report_note), h.vars) : undefined
+  }
   const limitMs = Number(options.limit_minutes) * 60_000
   const tokenLimit = Number(options.token_limit)
   const entries = (options.heavy_commands ?? []) as readonly string[]
@@ -62,13 +70,29 @@ export const register: Register = (on, options) => {
   // A message to a finished agent starts a new round: a fresh clock. One to a
   // running agent is a correction inside the round and keeps it. From any
   // loop, so an agent resuming its own finished child restarts the child's.
+  // A finished agent that handed back at its context limit is not resumed:
+  // it would be nudged at once, so the work goes to a fresh agent.
   on('tool.call', { tool: 'SendMessage' }, async ($, e, next) => {
     const to = String(e.to).replace(/ \[[^\]]*\]$/, '') // ListAgents' " [ref]"
     const matches = (await $.agent.list()).filter(a => a.id === to || a.name === to)
     // An agent the list has dropped can only be addressed by its id.
-    if (!matches.length) roundStart.delete(to)
-    for (const a of matches) if (FINISHED.has(a.status)) roundStart.delete(a.id)
+    const ended = matches.length ? matches.filter(a => FINISHED.has(a.status)).map(a => a.id) : [to]
+    const full = ended.map(tokenNote).find(Boolean)
+    if (full) return { deny: full }
+    for (const id of ended) roundStart.delete(id), handedOff.delete(id)
     return next(e)
+  }).catch(($, e, next) => next(e))
+
+  // The parent reads why the agent stopped and where the rest of the work
+  // goes: firmly to a fresh agent past the context limit, by advice past the
+  // time limit. Written here, not asked of the agent: its own final message
+  // may drop or reword the line.
+  on('agent.report', async ($, e, next) => {
+    const r = await next(e)
+    const h = handedOff.get(e.agentId)
+    if (!h || r.consumed !== undefined) return r
+    const note = h.kind === 'tokens' ? tokenNote(e.agentId)! : fill(String(options.time_report_note), h.vars)
+    return { ...r, text: [r.text, note].filter(Boolean).join('\n\n') }
   }).catch(($, e, next) => next(e))
 
   on('tool.call', { agentId: SUBAGENT }, async ($, e, next) => {
@@ -81,8 +105,10 @@ export const register: Register = (on, options) => {
     let text: string
     let refuse = false
     if (limitMs > 0 && elapsed >= limitMs) {
-      text = fill(String(options.handoff), { mins: Math.floor(elapsed / 60_000) })
+      const vars = { mins: Math.floor(elapsed / 60_000) }
+      text = fill(String(options.handoff), vars)
       refuse = true
+      if (handedOff.get(id)?.kind !== 'tokens') handedOff.set(id, { kind: 'time', vars })
     } else {
       // About how full the context is (the latest request's input plus
       // output), so it carries into a new round and is never reset. Only a
@@ -92,6 +118,7 @@ export const register: Register = (on, options) => {
       const tokens = tokenLimit > 0 ? (await $.agent.list()).find(a => a.id === id)?.tokenCount : undefined
       if (tokens === undefined || tokens < tokenLimit) return next(e)
       text = fill(String(options.token_handoff), { tokens })
+      handedOff.set(id, { kind: 'tokens', vars: { tokens } })
     }
 
     if (refuse && e.tool === 'Bash' && heavy(e.command, entries)) return { deny: text }
