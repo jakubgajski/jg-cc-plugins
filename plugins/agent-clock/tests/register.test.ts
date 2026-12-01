@@ -132,3 +132,60 @@ test('an errored result carries the note too', { options: { limit_minutes: 1 } }
   expect(r.isError).toBe(true)
   expect(r.context?.at(-1)).toContain('Time limit reached')
 })
+
+const report = (agentId: string, text = 'done: a; left: b') =>
+  ({ agentId, subagentType: 'general-purpose', provider: { plugin: 'engine', tier: 'core' }, status: 'completed', text }) as never
+const reporting = (on: On) => on('agent.report', (_, e) => ({ text: (e as { text: string }).text }))
+
+test('the parent reads an advisory note past the time limit; a resume is allowed and clears it', { options: { limit_minutes: 1 } }, async ($, on) => {
+  const agents: Partial<AgentInfo>[] = [{ id: 'a1', name: 'fixer', status: 'running', tokenCount: 0 }]
+  const clock = world(on, agents)
+  reporting(on)
+  expect((await $.agent.report(report('a1'))).text).toBe('done: a; left: b') // no hand-off, no note
+  await $.tool.call(bash('ls', 'a1'))
+  await clock.advance(2 * MIN)
+  await $.tool.call(bash('ls', 'a1'))
+  const r = await $.agent.report(report('a1'))
+  expect(r.text).toStartWith('done: a; left: b\n\n')
+  expect(r.text).toContain('time limit (2 min)')
+  expect(r.text).toContain('stronger model')
+  agents[0]!.status = 'completed'
+  expect((await $.tool.call(send('fixer'))).deny).toBeUndefined()
+  expect((await $.agent.report(report('a1'))).text).toBe('done: a; left: b')
+})
+
+test('past the context limit: a firm note, and a message to the finished agent is refused', { options: { limit_minutes: 0, token_limit: 1000 } }, async ($, on) => {
+  const agents: Partial<AgentInfo>[] = [{ id: 'a1', name: 'fixer', status: 'running', tokenCount: 1200 }]
+  world(on, agents)
+  reporting(on)
+  await $.tool.call(bash('ls', 'a1'))
+  // a correction to a running agent still goes through
+  expect((await $.tool.call(send('fixer'))).deny).toBeUndefined()
+  const r = await $.agent.report(report('a1'))
+  expect(r.text).toContain('context limit (1200 tokens)')
+  expect(r.text).toContain('new Agent')
+  agents[0]!.status = 'completed'
+  expect((await $.tool.call(send('fixer [ab12]'))).deny).toContain('cannot be resumed')
+  agents.length = 0 // dropped from the list: still refused by id
+  expect((await $.tool.call(send('a1'))).deny).toContain('cannot be resumed')
+  // another agent is untouched
+  expect((await $.agent.report(report('a2'))).text).toBe('done: a; left: b')
+})
+
+test('a context hand-off outlasts a later time hand-off', { options: { limit_minutes: 1, token_limit: 10 } }, async ($, on) => {
+  const clock = world(on, [{ id: 'a1', status: 'running', tokenCount: 50 }])
+  reporting(on)
+  await $.tool.call(bash('ls', 'a1'))
+  await clock.advance(MIN)
+  await $.tool.call(bash('ls', 'a1'))
+  expect((await $.agent.report(report('a1'))).text).toContain('context limit (50 tokens)')
+})
+
+test('a consumed report is left alone', { options: { limit_minutes: 1 } }, async ($, on) => {
+  const clock = world(on)
+  on('agent.report', () => ({ consumed: 'kept' }))
+  await $.tool.call(bash('ls', 'a1'))
+  await clock.advance(MIN)
+  await $.tool.call(bash('ls', 'a1'))
+  expect(await $.agent.report(report('a1'))).toEqual({ consumed: 'kept' })
+})
