@@ -1,0 +1,27 @@
+{
+  "name": "subagent-therapist",
+  "version": "0.1.0",
+  "description": "Every few actions, Haiku reads a subagent's task and recent steps and, when there is progress worth naming, sends it a short encouraging note",
+  "author": { "name": "jakubgajski" },
+  "license": "MIT",
+  "userConfig": {
+    "every": {
+      "type": "number",
+      "title": "Check every N actions",
+      "description": "A subagent is reviewed after every N of its tool calls. 0 turns the plugin off.",
+      "default": 10
+    },
+    "window": {
+      "type": "number",
+      "title": "Actions shown to Haiku",
+      "description": "How many of the subagent's latest actions Haiku sees, besides its task.",
+      "default": 12
+    },
+    "model": {
+      "type": "string",
+      "title": "Model",
+      "description": "The model that writes the notes.",
+      "default": "haiku"
+    }
+  }
+}
