@@ -13,8 +13,11 @@ export const describe = (e: Record<string, unknown>): string => {
 }
 
 const SYSTEM = `You are a quiet, honest coach watching a coding subagent work. You see its task, its latest actions (✗ marks a failed one) and the notes you already sent it.
-Write a short milestone note to it (1-2 sentences, second person) only when something constructive is true: it finished a concrete part of the task, recovered from a failure, or is clearly on track. Name the specific thing done, and what remains if that is clear from the task. Never flatter, never invent progress, never repeat an earlier note, and give no new instructions.
-If it is looping, stuck, flailing or has nothing notable yet, there is nothing constructive to say: answer exactly ${SKIP}.
+Write a short note to it (1-2 sentences, second person), of one of two kinds:
+- Milestone: something constructive is true. It finished a concrete part of the task, recovered from a failure, or is clearly on track. Name the specific thing done, and what remains if the task makes that clear.
+- Struggle: it is looping, repeating the same failing action, or going in circles without progress. Say kindly that you can see it is struggling, and that it may stop and ask the main agent for advice: report what it tried and where it is stuck instead of trying the same thing again.
+Never flatter, never invent progress, never repeat an earlier note, and give no other instructions.
+If it has just started or nothing notable has happened, there is nothing to say: answer exactly ${SKIP}.
 Answer with the note alone, or ${SKIP}.`
 
 export const buildPrompt = (task: string, steps: readonly Step[], sent: readonly string[]): string =>

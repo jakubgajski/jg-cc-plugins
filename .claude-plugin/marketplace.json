@@ -23,7 +23,7 @@
     {
       "name": "subagent-therapist",
       "source": "./plugins/subagent-therapist",
-      "description": "Every few actions, Haiku reviews a subagent's progress and, when there is something constructive to say, sends it a short milestone note"
+      "description": "Every few actions, Haiku reviews a subagent's progress and, when there is something constructive to say, sends it a short milestone note or, if it is stuck, suggests asking the main agent for advice"
     }
   ]
 }
