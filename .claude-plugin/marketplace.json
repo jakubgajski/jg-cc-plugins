@@ -1,6 +1,8 @@
 {
   "name": "jg-cc-plugins",
-  "owner": { "name": "jakubgajski" },
+  "owner": {
+    "name": "jakubgajski"
+  },
   "description": "Claude Code plugins by jakubgajski",
   "plugins": [
     {
@@ -17,6 +19,11 @@
       "name": "agent-clock",
       "source": "./plugins/agent-clock",
       "description": "Makes a subagent hand back once it passes a time or context-size limit: refuses its test and build runs, tells it to stop, and tells the parent to continue in a fresh agent"
+    },
+    {
+      "name": "subagent-therapist",
+      "source": "./plugins/subagent-therapist",
+      "description": "Every few actions, Haiku reviews a subagent's progress and, when there is something constructive to say, sends it a short milestone note or, if it is stuck, suggests asking the main agent for advice"
     }
   ]
 }
