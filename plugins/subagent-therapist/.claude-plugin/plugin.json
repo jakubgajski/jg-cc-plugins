@@ -1,6 +1,6 @@
 {
   "name": "subagent-therapist",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Every few actions, Haiku reads a subagent's task and recent steps and, when there is progress worth naming, sends it a short milestone note or, if it is stuck, suggests asking the main agent for advice",
   "author": { "name": "jakubgajski" },
   "license": "MIT",
