@@ -8,6 +8,8 @@ After every N tool calls of a subagent (default 10), Haiku (medium effort) reads
 - **It looks stuck** (looping, repeating a failing action): it says so kindly and suggests asking the main agent for advice, e.g. "I can see you are struggling. Feel free to stop and report what you tried, so the main agent can advise."
 - **Nothing to say** (just started, nothing notable): it stays silent, and the subagent loses nothing but a few hundred tokens of Haiku's.
 
+A read-only subagent (Explore, Plan, claude-code-guide, web-fetch) is told about what it found, never nudged to edit or fix anything.
+
 Every note ends on an encouraging line. Notes never repeat an earlier one. The main session is not coached. A failed Haiku call never blocks the agent.
 
 ## Options
