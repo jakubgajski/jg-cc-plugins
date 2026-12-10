@@ -20,3 +20,8 @@ test('buildPrompt: task, marked actions, earlier notes', async () => {
   expect(p).toContain('✗ Bash: pytest\n- Edit: a.py')
   expect(p).toContain('- Nice start.')
 })
+
+test('buildPrompt: a read-only agent is flagged first', async () => {
+  expect(buildPrompt('map auth', [], [], true).startsWith('AGENT: READ-ONLY')).toBe(true)
+  expect(buildPrompt('map auth', [], [])).not.toContain('READ-ONLY')
+})
